@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Testeo — Chromebooks</title>
+
+  <!-- Fuente Inter para máxima legibilidad en pantallas de 11" a 15" -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configuración de Tailwind para habilitar modo oscuro por clase y la fuente Inter
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200">
+
+  <!-- Contenedor principal centrado y compacto para evitar scroll innecesario en pantallas 1366x768 -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ENCABEZADO: Título, barra de progreso y controles rápidos -->
+    <header class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 text-white shadow-sm shrink-0">
+              <!-- Ícono de laptop/Chromebook -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </span>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">Panel de Testeo — Chromebooks</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Tip rápido: usa <span class="font-semibold text-slate-700 dark:text-slate-200">Ctrl + Clic</span> o <span class="font-semibold text-slate-700 dark:text-slate-200">toque con 3 dedos</span> para abrir cada test en segundo plano.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de acción del encabezado -->
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            title="Cambiar tema claro/oscuro"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          >
+            <span id="themeIcon">☀️</span>
+            <span class="hidden sm:inline" id="themeLabel">Claro</span>
+          </button>
+
+          <button
+            id="resetBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reiniciar
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de progreso general -->
+      <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-2">
+          <div class="flex items-center gap-3">
+            <span class="font-semibold text-slate-700 dark:text-slate-200">
+              Progreso: <span id="progressCount" class="text-blue-600 dark:text-blue-400">0 / 9</span>
+            </span>
+            <span id="statsBadges" class="inline-flex items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium">
+                OK: <span id="okCount">0</span>
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-400 font-medium">
+                Falla: <span id="failCount">0</span>
+              </span>
+            </span>
+          </div>
+          <span id="progressPercent" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-blue-600 dark:bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="space-y-5">
+
+      <!-- SECCIÓN 1: PRUEBAS WEB EN WETESTIT.LIVE -->
+      <section aria-labelledby="web-tests-heading" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+          <h2 id="web-tests-heading" class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+            Pruebas Web (WeTestIt.Live)
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">
+            Cada enlace abre en pestaña nueva · Marca OK o Falla al volver
+          </span>
+        </div>
+
+        <!-- Cuadrícula de tarjetas de pruebas web -->
+        <div id="webTestsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- SECCIÓN 2: RECORDATORIOS / PRUEBAS MANUALES -->
+      <section
+        id="remindersSection"
+        aria-labelledby="reminders-heading"
+        class="bg-white dark:bg-slate-900 border-2 border-amber-400/70 dark:border-amber-500/50 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+          <h2 id="reminders-heading" class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <span id="remindersDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            Recordatorios — Revisión Manual
+          </h2>
+          <span id="remindersStatusText" class="text-xs font-medium text-amber-600 dark:text-amber-400">
+            3 pendientes por verificar
+          </span>
+        </div>
+
+        <!-- Lista de recordatorios manuales -->
+        <div id="remindersList" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </section>
+
+    </main>
+
+    <!-- Notificación tipo toast (sin usar alert) -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg opacity-0 pointer-events-none translate-y-2 transition-all duration-200"
+    ></div>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURACIÓN DE PRUEBAS Y RECORDATORIOS
+     * Puedes editar nombres, descripciones o URLs aquí fácilmente.
+     * =========================================================================
+     */
+
+    // Lista de pruebas web (enlaces directos a WeTestIt.Live)
+    const WEB_TESTS = [
+      {
+        id: 'mic',
+        nombre: 'Micrófono',
+        subtitulo: 'Entrada de audio y nivel',
+        url: 'https://wetestit.live/tools/microphone-browser',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />'
+      },
+      {
+        id: 'cam',
+        nombre: 'Cámara',
+        subtitulo: 'Video y resolución',
+        url: 'https://wetestit.live/tools/camera-test',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" /><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />'
+      },
+      {
+        id: 'sound',
+        nombre: 'Sonido',
+        subtitulo: 'Parlantes L / R y tonos',
+        url: 'https://wetestit.live/tools/speaker-test',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />'
+      },
+      {
+        id: 'keyboard',
+        nombre: 'Keyboard',
+        subtitulo: 'Teclas físicas y respuesta',
+        url: 'https://wetestit.live/tools/keyboard-test',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5A1.5 1.5 0 0121.75 8.25v7.5a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-7.5a1.5 1.5 0 011.5-1.5zm3 3h.008v.008H6.75V9.75zm3 0h.008v.008H9.75V9.75zm3 0h.008v.008h-.008V9.75zm3 0h.008v.008h-.008V9.75zm-9 3h.008v.008H6.75v-.008zm3 0h.008v.008H9.75v-.008zm3 0h.008v.008h-.008v-.008zm3 0h.008v.008h-.008v-.008zm-7.5 2.25h7.5" />'
+      },
+      {
+        id: 'touch',
+        nombre: 'Touch',
+        subtitulo: 'Pantalla táctil y zonas muertas',
+        url: 'https://wetestit.live/tools/touch-test',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0119.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 004.5 10.5a7.464 7.464 0 01-1.15 3.993m1.989 3.559A11.209 11.209 0 008.25 10.5a3.75 3.75 0 117.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 01-3.6 9.75m6.633-4.596a18.666 18.666 0 01-2.485 5.33" />'
+      },
+      {
+        id: 'display',
+        nombre: 'Test de Display',
+        subtitulo: 'Píxeles muertos y manchas',
+        url: 'https://wetestit.live/tools/dead-pixel-test',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />'
+      }
+    ];
+
+    // Lista de recordatorios manuales (fuera de WeTestIt.Live)
+    const MANUAL_REMINDERS = [
+      {
+        id: 'charge',
+        nombre: 'Test de mantener carga',
+        subtitulo: 'Verificar cargador, puerto y retención',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />'
+      },
+      {
+        id: 'usb',
+        nombre: 'USB puertos',
+        subtitulo: 'Probar todos los USB-A / USB-C',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />'
+      },
+      {
+        id: 'battery',
+        nombre: 'Salud Batería',
+        subtitulo: 'Revisar desgaste / capacidad restante',
+        icono: '<path stroke-linecap="round" stroke-linejoin="round" d="M21 10.5h.375c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125H21M3.75 18h15A2.25 2.25 0 0021 15.75v-6a2.25 2.25 0 00-2.25-2.25h-15A2.25 2.25 0 001.5 9.75v6A2.25 2.25 0 003.75 18z" />'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ESTADO EN MEMORIA DE LA SESIÓN
+     * - opened: booleano (solo para pruebas web, indica si ya se abrió el enlace)
+     * - result: null | 'ok' | 'fail'
+     * =========================================================================
+     */
+    const state = {
+      web: {},
+      manual: {}
+    };
+
+    /**
+     * Inicializa o reinicia el estado de todas las pruebas.
+     */
+    function initState() {
+      WEB_TESTS.forEach((t) => {
+        state.web[t.id] = { opened: false, result: null };
+      });
+      MANUAL_REMINDERS.forEach((m) => {
+        state.manual[m.id] = { result: null };
+      });
+    }
+
+    /**
+     * Muestra un mensaje breve en pantalla sin usar alert().
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    /**
+     * Renderiza la cuadrícula de pruebas web con sus estados y controles.
+     */
+    function renderWebTests() {
+      const grid = document.getElementById('webTestsGrid');
+      grid.innerHTML = '';
+
+      WEB_TESTS.forEach((test) => {
+        const st = state.web[test.id];
+
+        // Clases dinámicas según estado del ítem
+        let cardBorder = 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40';
+        let badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Pendiente</span>';
+
+        if (st.result === 'ok') {
+          cardBorder = 'border-emerald-500/70 bg-emerald-50/70 dark:bg-emerald-950/30';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">✓ OK</span>';
+        } else if (st.result === 'fail') {
+          cardBorder = 'border-rose-500/70 bg-rose-50/70 dark:bg-rose-950/30';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-700 dark:text-rose-300">✕ Falla</span>';
+        } else if (st.opened) {
+          cardBorder = 'border-blue-500/70 bg-blue-50/60 dark:bg-blue-950/30';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-700 dark:text-blue-300">Abierta</span>';
+        }
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-all duration-150 ${cardBorder}`;
+
+        // Encabezado + Enlace principal
+        const topLink = document.createElement('a');
+        topLink.href = test.url;
+        topLink.target = '_blank';
+        topLink.rel = 'noopener noreferrer';
+        topLink.className = 'group flex items-start justify-between gap-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
+        topLink.innerHTML = `
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="mt-0.5 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 shrink-0 group-hover:scale-105 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                ${test.icono}
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition truncate">
+                ${test.nombre}
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                ${test.subtitulo}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            ${badgeHtml}
+            <span class="text-xs font-medium text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition">
+              Abrir ↗
+            </span>
+          </div>
+        `;
+
+        // Marca la prueba como abierta tanto con clic normal como con clic medio / 3 dedos
+        const handleOpen = () => {
+          state.web[test.id].opened = true;
+          renderWebTests();
+        };
+        topLink.addEventListener('click', handleOpen);
+        topLink.addEventListener('auxclick', handleOpen);
+
+        // Botones rápidos de resultado (OK / Falla)
+        const actions = document.createElement('div');
+        actions.className = 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700/60';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = `py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          st.result === 'ok'
+            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400'
+        }`;
+        okBtn.textContent = '✓ OK';
+        okBtn.addEventListener('click', () => {
+          state.web[test.id].result = st.result === 'ok' ? null : 'ok';
+          renderAll();
+        });
+
+        const failBtn = document.createElement('button');
+        failBtn.type = 'button';
+        failBtn.className = `py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          st.result === 'fail'
+            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-500 hover:text-rose-600 dark:hover:text-rose-400'
+        }`;
+        failBtn.textContent = '✕ Falla';
+        failBtn.addEventListener('click', () => {
+          state.web[test.id].result = st.result === 'fail' ? null : 'fail';
+          renderAll();
+        });
+
+        actions.appendChild(okBtn);
+        actions.appendChild(failBtn);
+
+        card.appendChild(topLink);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    /**
+     * Renderiza la sección de recordatorios manuales.
+     */
+    function renderReminders() {
+      const list = document.getElementById('remindersList');
+      const section = document.getElementById('remindersSection');
+      const dot = document.getElementById('remindersDot');
+      const statusText = document.getElementById('remindersStatusText');
+
+      list.innerHTML = '';
+
+      let pendingCount = 0;
+
+      MANUAL_REMINDERS.forEach((item) => {
+        const st = state.manual[item.id];
+        if (!st.result) pendingCount++;
+
+        let cardBorder = 'border-amber-300/80 dark:border-amber-500/30 bg-amber-50/40 dark:bg-slate-800/50';
+        let badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">Recordatorio</span>';
+
+        if (st.result === 'ok') {
+          cardBorder = 'border-emerald-500/70 bg-emerald-50/70 dark:bg-emerald-950/30';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">✓ OK</span>';
+        } else if (st.result === 'fail') {
+          cardBorder = 'border-rose-500/70 bg-rose-50/70 dark:bg-rose-950/30';
+          badgeHtml = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-700 dark:text-rose-300">✕ Falla</span>';
+        }
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-all duration-150 ${cardBorder}`;
+
+        const header = document.createElement('div');
+        header.className = 'flex items-start justify-between gap-2';
+        header.innerHTML = `
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="mt-0.5 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                ${item.icono}
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-tight">
+                ${item.nombre}
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                ${item.subtitulo}
+              </div>
+            </div>
+          </div>
+          <div class="shrink-0">${badgeHtml}</div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700/60';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = `py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          st.result === 'ok'
+            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400'
+        }`;
+        okBtn.textContent = '✓ OK';
+        okBtn.addEventListener('click', () => {
+          state.manual[item.id].result = st.result === 'ok' ? null : 'ok';
+          renderAll();
+        });
+
+        const failBtn = document.createElement('button');
+        failBtn.type = 'button';
+        failBtn.className = `py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          st.result === 'fail'
+            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-500 hover:text-rose-600 dark:hover:text-rose-400'
+        }`;
+        failBtn.textContent = '✕ Falla';
+        failBtn.addEventListener('click', () => {
+          state.manual[item.id].result = st.result === 'fail' ? null : 'fail';
+          renderAll();
+        });
+
+        actions.appendChild(okBtn);
+        actions.appendChild(failBtn);
+
+        card.appendChild(header);
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+
+      // Cambia el borde general de la sección cuando los 3 recordatorios ya fueron revisados
+      if (pendingCount === 0) {
+        section.classList.remove('border-amber-400/70', 'dark:border-amber-500/50');
+        section.classList.add('border-emerald-500/70', 'dark:border-emerald-500/60');
+        dot.classList.remove('bg-amber-500');
+        dot.classList.add('bg-emerald-500');
+        statusText.textContent = 'Todos revisados';
+        statusText.className = 'text-xs font-semibold text-emerald-600 dark:text-emerald-400';
+      } else {
+        section.classList.add('border-amber-400/70', 'dark:border-amber-500/50');
+        section.classList.remove('border-emerald-500/70', 'dark:border-emerald-500/60');
+        dot.classList.add('bg-amber-500');
+        dot.classList.remove('bg-emerald-500');
+        statusText.textContent = `${pendingCount} ${pendingCount === 1 ? 'pendiente' : 'pendientes'} por verificar`;
+        statusText.className = 'text-xs font-medium text-amber-600 dark:text-amber-400';
+      }
+    }
+
+    /**
+     * Actualiza la barra de progreso y los contadores globales.
+     */
+    function updateProgress() {
+      const total = WEB_TESTS.length + MANUAL_REMINDERS.length;
+      const allResults = [
+        ...Object.values(state.web).map((s) => s.result),
+        ...Object.values(state.manual).map((s) => s.result)
+      ];
+
+      const okCount = allResults.filter((r) => r === 'ok').length;
+      const failCount = allResults.filter((r) => r === 'fail').length;
+      const completed = okCount + failCount;
+      const percent = Math.round((completed / total) * 100);
+
+      document.getElementById('progressCount').textContent = `${completed} / ${total}`;
+      document.getElementById('okCount').textContent = okCount;
+      document.getElementById('failCount').textContent = failCount;
+      document.getElementById('progressPercent').textContent = `${percent}%`;
+
+      const bar = document.getElementById('progressBar');
+      bar.style.width = `${percent}%`;
+
+      // Cambia el color de la barra al completar el 100%
+      bar.classList.remove('bg-blue-600', 'dark:bg-blue-500', 'bg-emerald-500', 'bg-rose-500');
+      if (completed === total && failCount === 0) {
+        bar.classList.add('bg-emerald-500');
+      } else if (completed === total && failCount > 0) {
+        bar.classList.add('bg-rose-500');
+      } else {
+        bar.classList.add('bg-blue-600', 'dark:bg-blue-500');
+      }
+    }
+
+    /**
+     * Renderiza toda la interfaz sincronizada con el estado actual.
+     */
+    function renderAll() {
+      renderWebTests();
+      renderReminders();
+      updateProgress();
+    }
+
+    /**
+     * Alterna entre modo oscuro y claro, guardando preferencia si el entorno lo permite.
+     */
+    function applyTheme(isDark) {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+
+      if (isDark) {
+        html.classList.add('dark');
+        icon.textContent = '☀️';
+        label.textContent = 'Claro';
+      } else {
+        html.classList.remove('dark');
+        icon.textContent = '🌙';
+        label.textContent = 'Oscuro';
+      }
+
+      try {
+        localStorage.setItem('cb_panel_theme', isDark ? 'dark' : 'light');
+      } catch (err) {
+        // Ignorado en entornos sin almacenamiento persistente o Modo Invitado restringido
+      }
+    }
+
+    /**
+     * Punto de entrada de la aplicación.
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        // Cargar tema guardado si existe (por defecto: oscuro)
+        let savedTheme = 'dark';
+        try {
+          savedTheme = localStorage.getItem('cb_panel_theme') || 'dark';
+        } catch (err) {
+          savedTheme = 'dark';
+        }
+        applyTheme(savedTheme === 'dark');
+
+        // Inicializar estado y renderizar interfaz
+        initState();
+        renderAll();
+
+        // Evento del botón de cambio de tema
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          const isCurrentlyDark = document.documentElement.classList.contains('dark');
+          applyTheme(!isCurrentlyDark);
+        });
+
+        // Evento del botón de reinicio rápido para la siguiente Chromebook
+        document.getElementById('resetBtn').addEventListener('click', () => {
+          initState();
+          renderAll();
+          showToast('Panel reiniciado para el siguiente equipo');
+        });
+      } catch (error) {
+        console.error('Error al inicializar el panel de pruebas:', error);
+      }
+    });
+  </script>
+</body>
+</html>
